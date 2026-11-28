@@ -10,6 +10,7 @@ export default function SchematicPage() {
   const [newFolderName, setNewFolderName] = useState('');
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDate, setNewTaskDate] = useState('');
+  const [newTaskProof, setNewTaskProof] = useState(''); // State mới cho link minh chứng
 
   // State cho form thêm File (Lưu theo folder_id)
   const [fileInputs, setFileInputs] = useState({}); // { folder_id: { name: '', url: '' } }
@@ -80,7 +81,7 @@ export default function SchematicPage() {
     }
   };
 
-  // Thêm Task
+  // Thêm Task (Đã cập nhật thêm link minh chứng)
   const handleAddTask = async (e) => {
     e.preventDefault();
     if (!newTaskTitle.trim()) return;
@@ -88,6 +89,7 @@ export default function SchematicPage() {
     const { error } = await supabase.from('knowledge_tasks').insert([{ 
       title: newTaskTitle, 
       due_date: newTaskDate || null,
+      proof_url: newTaskProof || null, // Lưu link minh chứng
       status: 'todo' 
     }]);
 
@@ -95,13 +97,13 @@ export default function SchematicPage() {
     else {
       setNewTaskTitle('');
       setNewTaskDate('');
+      setNewTaskProof('');
       fetchData();
     }
   };
 
-  // Cập nhật trạng thái Task
-  const toggleTaskStatus = async (task) => {
-    const newStatus = task.status === 'done' ? 'todo' : 'done';
+  // Cập nhật trạng thái Task (Chưa làm -> Đang làm -> Hoàn thành)
+  const updateTaskStatus = async (task, newStatus) => {
     setTasks(tasks.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
     await supabase.from('knowledge_tasks').update({ status: newStatus }).eq('id', task.id);
   };
@@ -133,16 +135,13 @@ export default function SchematicPage() {
           </form>
 
           {folders.map(folder => {
-            // Lấy dữ liệu input của thư mục hiện tại
             const currentInput = fileInputs[folder.id] || { name: '', url: '' };
-
             return (
               <div key={folder.id} style={{ background: '#fff', padding: '1.2rem', borderRadius: '8px', marginBottom: '1rem', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
                 <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.2rem', marginBottom: '1rem', color: '#b8860b' }}>
                   📁 {folder.name}
                 </h3>
                 
-                {/* Danh sách file bên trong */}
                 <ul style={{ listStyle: 'none', paddingLeft: '1.5rem', margin: 0, marginBottom: '1rem' }}>
                   {folder.files && folder.files.map(file => (
                     <li key={file.id} style={{ marginBottom: '0.5rem', fontSize: '0.95rem' }}>
@@ -152,7 +151,6 @@ export default function SchematicPage() {
                   {(!folder.files || folder.files.length === 0) && <span style={{ fontSize: '0.9rem', color: '#888' }}>Chưa có tài liệu nào.</span>}
                 </ul>
 
-                {/* Form thêm file vào thư mục này */}
                 <form onSubmit={(e) => handleAddFile(e, folder.id)} style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>
                   <input 
                     type="text" 
@@ -197,12 +195,21 @@ export default function SchematicPage() {
           <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
             <h3 style={{ marginBottom: '1rem', color: '#333' }}>Checklist Kiến thức</h3>
             
-            <form onSubmit={handleAddTask} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem' }}>
+            {/* FORM THÊM TASK ĐÃ NÂNG CẤP */}
+            <form onSubmit={handleAddTask} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem', background: '#f9f9f9', padding: '1rem', borderRadius: '8px' }}>
               <input 
                 type="text" 
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
                 placeholder="Tên kiến thức cần học..."
+                style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '6px' }}
+                required
+              />
+              <input 
+                type="url" 
+                value={newTaskProof}
+                onChange={(e) => setNewTaskProof(e.target.value)}
+                placeholder="Link minh chứng (không bắt buộc)..."
                 style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '6px' }}
               />
               <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -212,33 +219,37 @@ export default function SchematicPage() {
                   onChange={(e) => setNewTaskDate(e.target.value)}
                   style={{ flex: 1, padding: '0.5rem', border: '1px solid #ccc', borderRadius: '6px' }}
                 />
-                <button type="submit" style={{ padding: '0.5rem 1rem', background: '#f3f4f6', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}>
+                <button type="submit" style={{ padding: '0.5rem 1rem', background: '#b8860b', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
                   Thêm
                 </button>
               </div>
             </form>
 
-            {tasks.map(task => (
-              <div key={task.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid #eee' }}>
-                <input 
-                  type="checkbox" 
-                  checked={task.status === 'done'} 
-                  onChange={() => toggleTaskStatus(task)}
-                  style={{ marginTop: '0.3rem', cursor: 'pointer' }} 
-                />
-                <div>
-                  <p style={{ fontWeight: 500, textDecoration: task.status === 'done' ? 'line-through' : 'none', color: task.status === 'done' ? '#888' : '#333', margin: 0 }}>
+            {/* DANH SÁCH TASKS DẠNG THẺ */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {tasks.map(task => (
+                <div key={task.id} style={{ 
+                  border: '1px solid #eee', borderRadius: '8px', padding: '1rem',
+                  borderLeft: `5px solid ${task.status === 'done' ? '#10b981' : task.status === 'in_progress' ? '#f59e0b' : '#9ca3af'}` 
+                }}>
+                  <h4 style={{ margin: '0 0 0.5rem 0', textDecoration: task.status === 'done' ? 'line-through' : 'none', color: task.status === 'done' ? '#888' : '#333' }}>
                     {task.title}
-                  </p>
-                  {task.due_date && (
-                    <p style={{ fontSize: '0.8rem', color: task.status === 'done' ? '#aaa' : '#d97706', margin: '0.2rem 0' }}>
-                      Hạn: {new Date(task.due_date).toLocaleDateString('vi-VN')}
-                    </p>
-                  )}
+                  </h4>
+                  
+                  {task.due_date && <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#d97706' }}>⏰ Hạn: {new Date(task.due_date).toLocaleDateString('vi-VN')}</p>}
+                  {task.proof_url && <a href={task.proof_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#0066cc' }}>🔗 Xem minh chứng</a>}
+
+                  {/* NÚT CHUYỂN ĐỔI TRẠNG THÁI */}
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                    <button onClick={() => updateTaskStatus(task, 'todo')} style={{ flex: 1, padding: '0.3rem', fontSize: '0.8rem', borderRadius: '4px', cursor: 'pointer', border: '1px solid #ccc', background: task.status === 'todo' ? '#e5e7eb' : 'transparent', fontWeight: task.status === 'todo' ? 'bold' : 'normal' }}>Chưa làm</button>
+                    <button onClick={() => updateTaskStatus(task, 'in_progress')} style={{ flex: 1, padding: '0.3rem', fontSize: '0.8rem', borderRadius: '4px', cursor: 'pointer', border: '1px solid #f59e0b', color: '#b45309', background: task.status === 'in_progress' ? '#fef3c7' : 'transparent', fontWeight: task.status === 'in_progress' ? 'bold' : 'normal' }}>Đang làm</button>
+                    <button onClick={() => updateTaskStatus(task, 'done')} style={{ flex: 1, padding: '0.3rem', fontSize: '0.8rem', borderRadius: '4px', cursor: 'pointer', border: '1px solid #10b981', color: '#047857', background: task.status === 'done' ? '#d1fae5' : 'transparent', fontWeight: task.status === 'done' ? 'bold' : 'normal' }}>Xong</button>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {tasks.length === 0 && <p style={{ color: '#888', fontSize: '0.9rem' }}>Chưa có mục tiêu nào.</p>}
+              ))}
+              {tasks.length === 0 && <p style={{ color: '#888', fontSize: '0.9rem', textAlign: 'center' }}>Chưa có mục tiêu nào. Hãy thêm mới!</p>}
+            </div>
+
           </div>
         </div>
 

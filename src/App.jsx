@@ -5,6 +5,15 @@ import AOS from 'aos'
 import Header from './components/Header'
 import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
+import Login from './pages/Login' // Import trang Login mới tạo
+
+// Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
+function ProtectedRoute({ user, children }) {
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  return children
+}
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -21,18 +30,65 @@ export default function App() {
     setUser(null)
   }
 
+  // Hàm xử lý khi đăng nhập thành công (được gọi từ trang Login)
+  const handleLogin = (userData) => {
+    setUser(userData)
+    localStorage.setItem('user', JSON.stringify(userData))
+  }
+
   return (
     <>
       <Header user={user} onLogout={handleLogout} />
 
       <Routes>
-        <Route path="/"           element={<Home />} />
-        <Route path="/schematic"  element={<Placeholder title="Schematic" />} />
-        <Route path="/layout"     element={<Placeholder title="Layout" />} />
-        <Route path="/note"       element={<Placeholder title="Note" />} />
-        <Route path="/calendar"   element={<Placeholder title="Calendar" />} />
-        <Route path="/projects"   element={<Placeholder title="Projects" />} />
-        <Route path="*"           element={<Navigate to="/" replace />} />
+        {/* Trang công khai */}
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login onLogin={handleLogin} />} />
+
+        {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
+        <Route 
+          path="/schematic" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Schematic" />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/layout" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Layout" />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/note" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Note" />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/calendar" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Calendar" />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/projects" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Projects" />
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Chuyển hướng các route không hợp lệ về trang chủ */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   )

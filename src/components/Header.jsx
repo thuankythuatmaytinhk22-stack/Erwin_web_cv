@@ -43,7 +43,7 @@ export default function Header({ user, onLogout }) {
           <>
             <span className="user-badge">
               <i className="fa-solid fa-user"></i>
-              {user.username}
+              {user.name || user.username} {/* Đề phòng trường hợp biến lưu tên khác nhau */}
             </span>
             <button onClick={onLogout} className="btn-auth btn-logout">
               Logout

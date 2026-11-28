@@ -9,7 +9,8 @@ import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
 import LayoutPage from './pages/LayoutPage'
 import NotePage from './pages/NotePage'
-import CalendarPage from './pages/CalendarPage' // Import trang Lịch
+import CalendarPage from './pages/CalendarPage'
+import ProjectsPage from './pages/ProjectsPage' // Import trang Dự án mới
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -58,7 +59,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
-        {/* Các trang BẢO MẬT */}
+        {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
+        
         <Route 
           path="/schematic" 
           element={
@@ -86,7 +88,6 @@ export default function App() {
           } 
         />
         
-        {/* Route Calendar đã được sửa, xóa cái Placeholder bị trùng */}
         <Route 
           path="/calendar" 
           element={
@@ -95,12 +96,13 @@ export default function App() {
             </ProtectedRoute>
           } 
         />
-        
+
+        {/* Route Projects đã được thêm mới */}
         <Route 
           path="/projects" 
           element={
             <ProtectedRoute user={user}>
-              <Placeholder title="Projects" />
+              <ProjectsPage />
             </ProtectedRoute>
           } 
         />

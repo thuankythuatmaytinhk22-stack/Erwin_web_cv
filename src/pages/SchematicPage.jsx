@@ -1,4 +1,3 @@
-// src/pages/SchematicPage.jsx
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
@@ -7,12 +6,14 @@ export default function SchematicPage() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // State cho form thêm mới
+  // State cho form thêm mới Thư mục & Task
   const [newFolderName, setNewFolderName] = useState('');
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDate, setNewTaskDate] = useState('');
 
-  // 1. Lấy dữ liệu từ Supabase khi trang vừa load
+  // State cho form thêm File (Lưu theo folder_id)
+  const [fileInputs, setFileInputs] = useState({}); // { folder_id: { name: '', url: '' } }
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -45,34 +46,50 @@ export default function SchematicPage() {
     }
   };
 
-  // 2. Hàm thêm thư mục mới
+  // Thêm thư mục
   const handleAddFolder = async (e) => {
     e.preventDefault();
     if (!newFolderName.trim()) return;
 
-    const { error } = await supabase
-      .from('folders')
-      .insert([{ name: newFolderName }]);
+    const { error } = await supabase.from('folders').insert([{ name: newFolderName }]);
 
     if (error) alert('Lỗi thêm thư mục: ' + error.message);
     else {
       setNewFolderName('');
-      fetchData(); // Load lại danh sách
+      fetchData();
     }
   };
 
-  // 3. Hàm thêm Task mới
+  // Thêm File vào thư mục
+  const handleAddFile = async (e, folderId) => {
+    e.preventDefault();
+    const input = fileInputs[folderId] || { name: '', url: '' };
+    if (!input.name.trim() || !input.url.trim()) return alert('Vui lòng nhập đủ tên và link file!');
+
+    const { error } = await supabase.from('files').insert([{
+      folder_id: folderId,
+      name: input.name,
+      document_url: input.url
+    }]);
+
+    if (error) alert('Lỗi thêm file: ' + error.message);
+    else {
+      // Xóa input của thư mục đó sau khi thêm thành công
+      setFileInputs(prev => ({ ...prev, [folderId]: { name: '', url: '' } }));
+      fetchData();
+    }
+  };
+
+  // Thêm Task
   const handleAddTask = async (e) => {
     e.preventDefault();
     if (!newTaskTitle.trim()) return;
 
-    const { error } = await supabase
-      .from('knowledge_tasks')
-      .insert([{ 
-        title: newTaskTitle, 
-        due_date: newTaskDate || null,
-        status: 'todo' 
-      }]);
+    const { error } = await supabase.from('knowledge_tasks').insert([{ 
+      title: newTaskTitle, 
+      due_date: newTaskDate || null,
+      status: 'todo' 
+    }]);
 
     if (error) alert('Lỗi thêm task: ' + error.message);
     else {
@@ -82,21 +99,13 @@ export default function SchematicPage() {
     }
   };
 
-  // 4. Hàm cập nhật trạng thái Task (Checkbox)
+  // Cập nhật trạng thái Task
   const toggleTaskStatus = async (task) => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
-    
-    // Cập nhật UI ngay lập tức (Optimistic UI)
     setTasks(tasks.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
-
-    // Cập nhật xuống Database
-    await supabase
-      .from('knowledge_tasks')
-      .update({ status: newStatus })
-      .eq('id', task.id);
+    await supabase.from('knowledge_tasks').update({ status: newStatus }).eq('id', task.id);
   };
 
-  // Tính % hoàn thành
   const doneTasks = tasks.filter(t => t.status === 'done').length;
   const progressPercent = tasks.length === 0 ? 0 : Math.round((doneTasks / tasks.length) * 100);
 
@@ -123,21 +132,49 @@ export default function SchematicPage() {
             </button>
           </form>
 
-          {folders.map(folder => (
-            <div key={folder.id} style={{ background: '#fff', padding: '1.2rem', borderRadius: '8px', marginBottom: '1rem', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.2rem', marginBottom: '1rem', color: '#b8860b' }}>
-                📁 {folder.name}
-              </h3>
-              <ul style={{ listStyle: 'none', paddingLeft: '1.5rem', margin: 0 }}>
-                {folder.files && folder.files.map(file => (
-                  <li key={file.id} style={{ marginBottom: '0.5rem', fontSize: '0.95rem' }}>
-                    📄 {file.name} - <a href={file.document_url} target="_blank" rel="noreferrer" style={{ color: '#0066cc' }}>Mở tài liệu</a>
-                  </li>
-                ))}
-                {(!folder.files || folder.files.length === 0) && <span style={{ fontSize: '0.9rem', color: '#888' }}>Chưa có tài liệu nào.</span>}
-              </ul>
-            </div>
-          ))}
+          {folders.map(folder => {
+            // Lấy dữ liệu input của thư mục hiện tại
+            const currentInput = fileInputs[folder.id] || { name: '', url: '' };
+
+            return (
+              <div key={folder.id} style={{ background: '#fff', padding: '1.2rem', borderRadius: '8px', marginBottom: '1rem', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.2rem', marginBottom: '1rem', color: '#b8860b' }}>
+                  📁 {folder.name}
+                </h3>
+                
+                {/* Danh sách file bên trong */}
+                <ul style={{ listStyle: 'none', paddingLeft: '1.5rem', margin: 0, marginBottom: '1rem' }}>
+                  {folder.files && folder.files.map(file => (
+                    <li key={file.id} style={{ marginBottom: '0.5rem', fontSize: '0.95rem' }}>
+                      📄 {file.name} - <a href={file.document_url} target="_blank" rel="noreferrer" style={{ color: '#0066cc', fontWeight: 500 }}>Mở tài liệu</a>
+                    </li>
+                  ))}
+                  {(!folder.files || folder.files.length === 0) && <span style={{ fontSize: '0.9rem', color: '#888' }}>Chưa có tài liệu nào.</span>}
+                </ul>
+
+                {/* Form thêm file vào thư mục này */}
+                <form onSubmit={(e) => handleAddFile(e, folder.id)} style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Tên tài liệu (VD: Điện trường)..."
+                    value={currentInput.name}
+                    onChange={(e) => setFileInputs({ ...fileInputs, [folder.id]: { ...currentInput, name: e.target.value } })}
+                    style={{ flex: 1, padding: '0.4rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.9rem' }}
+                  />
+                  <input 
+                    type="url" 
+                    placeholder="Link tài liệu (http...)"
+                    value={currentInput.url}
+                    onChange={(e) => setFileInputs({ ...fileInputs, [folder.id]: { ...currentInput, url: e.target.value } })}
+                    style={{ flex: 1, padding: '0.4rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.9rem' }}
+                  />
+                  <button type="submit" style={{ padding: '0.4rem 0.8rem', background: '#f3f4f6', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    + Thêm File
+                  </button>
+                </form>
+              </div>
+            );
+          })}
           {folders.length === 0 && <p style={{ color: '#666' }}>Chưa có thư mục nào. Hãy tạo thư mục đầu tiên!</p>}
         </div>
 

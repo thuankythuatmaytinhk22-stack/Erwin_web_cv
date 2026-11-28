@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
 import LayoutPage from './pages/LayoutPage'
 import NotePage from './pages/NotePage' // Import trang Note mới
+import CalendarPage from './pages/CalendarPage'
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -58,52 +59,59 @@ export default function App() {
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
         {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
-        
-        <Route 
-          path="/schematic" 
+
+        <Route
+          path="/schematic"
           element={
             <ProtectedRoute user={user}>
               <SchematicPage />
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/layout" 
+
+        <Route
+          path="/layout"
           element={
             <ProtectedRoute user={user}>
               <LayoutPage />
             </ProtectedRoute>
-          } 
+          }
         />
-        
+
         {/* Đã cập nhật Route /note để gọi NotePage */}
-        <Route 
-          path="/note" 
+        <Route
+          path="/note"
           element={
             <ProtectedRoute user={user}>
               <NotePage />
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/calendar" 
+
+        <Route
+          path="/calendar"
           element={
             <ProtectedRoute user={user}>
               <Placeholder title="Calendar" />
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/projects" 
+        <Route
+          path="/projects"
           element={
             <ProtectedRoute user={user}>
               <Placeholder title="Projects" />
             </ProtectedRoute>
-          } 
+          }
         />
-
+        <Route
+          path="/calendar"
+          element={
+            <ProtectedRoute user={user}>
+              <CalendarPage />
+            </ProtectedRoute>
+          }
+        />
         {/* Chuyển hướng các route không hợp lệ về trang chủ */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

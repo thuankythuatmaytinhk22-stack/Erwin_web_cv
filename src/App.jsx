@@ -5,7 +5,8 @@ import AOS from 'aos'
 import Header from './components/Header'
 import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
-import Login from './pages/Login' // Import trang Login mới tạo
+import Login from './pages/Login'
+import SchematicPage from './pages/SchematicPage' // Import trang Schematic mới
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -46,14 +47,17 @@ export default function App() {
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
         {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
+        
+        {/* Trang Schematic đã được thay thế bằng component mới kết nối Supabase */}
         <Route 
           path="/schematic" 
           element={
             <ProtectedRoute user={user}>
-              <Placeholder title="Schematic" />
+              <SchematicPage />
             </ProtectedRoute>
           } 
         />
+        
         <Route 
           path="/layout" 
           element={

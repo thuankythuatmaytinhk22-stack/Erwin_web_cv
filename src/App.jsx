@@ -6,7 +6,7 @@ import Header from './components/Header'
 import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
 import Login from './pages/Login'
-import SchematicPage from './pages/SchematicPage' // Import trang Schematic mới
+import SchematicPage from './pages/SchematicPage'
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -18,11 +18,20 @@ function ProtectedRoute({ user, children }) {
 
 export default function App() {
   const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true) // Thêm state loading để chờ đọc localStorage
 
   // Khôi phục user từ localStorage (mock session)
   useEffect(() => {
     const saved = localStorage.getItem('user')
-    if (saved) setUser(JSON.parse(saved))
+    if (saved) {
+      try {
+        setUser(JSON.parse(saved))
+      } catch (e) {
+        console.error("Lỗi đọc dữ liệu user:", e)
+        localStorage.removeItem('user') // Xóa nếu dữ liệu bị hỏng
+      }
+    }
+    setLoading(false) // Đã đọc xong
     AOS.init({ offset: 0, duration: 800, once: true })
   }, [])
 
@@ -31,11 +40,13 @@ export default function App() {
     setUser(null)
   }
 
-  // Hàm xử lý khi đăng nhập thành công (được gọi từ trang Login)
   const handleLogin = (userData) => {
     setUser(userData)
     localStorage.setItem('user', JSON.stringify(userData))
   }
+
+  // Hiển thị màn hình chờ trong lúc đọc localStorage (tránh bị nháy màn hình)
+  if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Đang tải...</div>
 
   return (
     <>
@@ -47,8 +58,6 @@ export default function App() {
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
         {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
-        
-        {/* Trang Schematic đã được thay thế bằng component mới kết nối Supabase */}
         <Route 
           path="/schematic" 
           element={

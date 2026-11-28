@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 export default function Login({ onLogin }) {
-  const [username, setUsername] = useState('') // Đổi từ email sang username
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -10,13 +10,16 @@ export default function Login({ onLogin }) {
   const handleSubmit = (e) => {
     e.preventDefault()
     
-    // Kiểm tra tài khoản mới
+    // Kiểm tra tài khoản
     if (username === 'erwinhehe' && password === 'thuan02012004') {
       const userData = { email: username, name: 'Erwin Dinh' }
-      onLogin(userData)
-      navigate('/')
+      
+      // Lưu vào localStorage để giữ đăng nhập khi F5
+      localStorage.setItem('user', JSON.stringify(userData)) 
+      
+      onLogin(userData) // Gọi hàm từ App.jsx
+      navigate('/')     // Chuyển về trang chủ
     } else {
-      // Không ghi gợi ý tài khoản ra nữa
       setError('Tên đăng nhập hoặc mật khẩu không chính xác!')
     }
   }
@@ -32,7 +35,7 @@ export default function Login({ onLogin }) {
           <div>
             <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.3rem' }}>Tên đăng nhập</label>
             <input 
-              type="text" // Đổi thành text để nhập username thay vì email
+              type="text" 
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               style={{ width: '100%', padding: '0.6rem', border: '1px solid #ccc', borderRadius: '6px' }}

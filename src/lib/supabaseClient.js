@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://zrjubeudkqmgnhfrvkfg.supabase.co'; 
-const supabaseAnonKey = 'sb_publishable_4yN7qDn5gZA7NkwtnRHk8g_CX2MxyMi'; // Dán key bạn vừa copy vào đây
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);

@@ -7,7 +7,8 @@ import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
 import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
-import LayoutPage from './pages/LayoutPage' // Import trang Layout mới
+import LayoutPage from './pages/LayoutPage'
+import NotePage from './pages/NotePage' // Import trang Note mới
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -19,7 +20,7 @@ function ProtectedRoute({ user, children }) {
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true) // State chờ đọc localStorage
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const saved = localStorage.getItem('user')
@@ -45,7 +46,6 @@ export default function App() {
     localStorage.setItem('user', JSON.stringify(userData))
   }
 
-  // Hiển thị màn hình chờ trong lúc đọc localStorage
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Đang tải...</div>
 
   return (
@@ -68,7 +68,6 @@ export default function App() {
           } 
         />
         
-        {/* Đã cập nhật Route /layout để gọi LayoutPage */}
         <Route 
           path="/layout" 
           element={
@@ -78,14 +77,16 @@ export default function App() {
           } 
         />
         
+        {/* Đã cập nhật Route /note để gọi NotePage */}
         <Route 
           path="/note" 
           element={
             <ProtectedRoute user={user}>
-              <Placeholder title="Note" />
+              <NotePage />
             </ProtectedRoute>
           } 
         />
+        
         <Route 
           path="/calendar" 
           element={

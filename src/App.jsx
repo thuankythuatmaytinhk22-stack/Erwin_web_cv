@@ -8,8 +8,8 @@ import Placeholder from './pages/Placeholder'
 import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
 import LayoutPage from './pages/LayoutPage'
-import NotePage from './pages/NotePage' // Import trang Note mới
-import CalendarPage from './pages/CalendarPage'
+import NotePage from './pages/NotePage'
+import CalendarPage from './pages/CalendarPage' // Import trang Lịch
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -58,60 +58,53 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
-        {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
-
-        <Route
-          path="/schematic"
+        {/* Các trang BẢO MẬT */}
+        <Route 
+          path="/schematic" 
           element={
             <ProtectedRoute user={user}>
               <SchematicPage />
             </ProtectedRoute>
-          }
+          } 
         />
-
-        <Route
-          path="/layout"
+        
+        <Route 
+          path="/layout" 
           element={
             <ProtectedRoute user={user}>
               <LayoutPage />
             </ProtectedRoute>
-          }
+          } 
         />
-
-        {/* Đã cập nhật Route /note để gọi NotePage */}
-        <Route
-          path="/note"
+        
+        <Route 
+          path="/note" 
           element={
             <ProtectedRoute user={user}>
               <NotePage />
             </ProtectedRoute>
-          }
+          } 
         />
-
-        <Route
-          path="/calendar"
-          element={
-            <ProtectedRoute user={user}>
-              <Placeholder title="Calendar" />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/projects"
-          element={
-            <ProtectedRoute user={user}>
-              <Placeholder title="Projects" />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/calendar"
+        
+        {/* Route Calendar đã được sửa, xóa cái Placeholder bị trùng */}
+        <Route 
+          path="/calendar" 
           element={
             <ProtectedRoute user={user}>
               <CalendarPage />
             </ProtectedRoute>
-          }
+          } 
         />
+        
+        <Route 
+          path="/projects" 
+          element={
+            <ProtectedRoute user={user}>
+              <Placeholder title="Projects" />
+            </ProtectedRoute>
+          } 
+        />
+
         {/* Chuyển hướng các route không hợp lệ về trang chủ */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

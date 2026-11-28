@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
 import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
+import LayoutPage from './pages/LayoutPage' // Import trang Layout mới
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -18,9 +19,8 @@ function ProtectedRoute({ user, children }) {
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true) // Thêm state loading để chờ đọc localStorage
+  const [loading, setLoading] = useState(true) // State chờ đọc localStorage
 
-  // Khôi phục user từ localStorage (mock session)
   useEffect(() => {
     const saved = localStorage.getItem('user')
     if (saved) {
@@ -28,10 +28,10 @@ export default function App() {
         setUser(JSON.parse(saved))
       } catch (e) {
         console.error("Lỗi đọc dữ liệu user:", e)
-        localStorage.removeItem('user') // Xóa nếu dữ liệu bị hỏng
+        localStorage.removeItem('user')
       }
     }
-    setLoading(false) // Đã đọc xong
+    setLoading(false)
     AOS.init({ offset: 0, duration: 800, once: true })
   }, [])
 
@@ -45,7 +45,7 @@ export default function App() {
     localStorage.setItem('user', JSON.stringify(userData))
   }
 
-  // Hiển thị màn hình chờ trong lúc đọc localStorage (tránh bị nháy màn hình)
+  // Hiển thị màn hình chờ trong lúc đọc localStorage
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Đang tải...</div>
 
   return (
@@ -58,6 +58,7 @@ export default function App() {
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
         {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
+        
         <Route 
           path="/schematic" 
           element={
@@ -67,14 +68,16 @@ export default function App() {
           } 
         />
         
+        {/* Đã cập nhật Route /layout để gọi LayoutPage */}
         <Route 
           path="/layout" 
           element={
             <ProtectedRoute user={user}>
-              <Placeholder title="Layout" />
+              <LayoutPage />
             </ProtectedRoute>
           } 
         />
+        
         <Route 
           path="/note" 
           element={

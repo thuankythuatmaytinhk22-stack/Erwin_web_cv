@@ -1,27 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Calendar, momentLocalizer } from 'react-big-calendar';
-import moment from 'moment';
-import 'moment/locale/vi';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import interactionPlugin from '@fullcalendar/interaction';
+import timeGridPlugin from '@fullcalendar/timegrid';
 import { supabase } from '../lib/supabaseClient';
-
-moment.locale('vi');
-const localizer = momentLocalizer(moment);
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  // State cho form thêm sự kiện
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('');
-
-  const formatDateForDB = (d) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   useEffect(() => { fetchEvents(); }, []);
 
@@ -35,22 +26,22 @@ export default function CalendarPage() {
       
       if (error) throw error;
       
+      // Chuyển đổi dữ liệu sang định dạng của FullCalendar
       const formattedEvents = (data || []).map(ev => {
-        const startDate = ev.event_time 
-          ? new Date(`${ev.event_date}T${ev.event_time}`) 
-          : new Date(`${ev.event_date}T00:00:00`);
+        // Nếu có giờ, tạo chuỗi ISO (YYYY-MM-DDTHH:mm:ss)
+        const startStr = ev.event_time 
+          ? `${ev.event_date}T${ev.event_time}` 
+          : ev.event_date;
           
-        // Hiển thị thêm giờ vào tiêu đề sự kiện
-        const timeStr = ev.event_time ? ev.event_time.slice(0, 5) : 'Cả ngày';
-        const displayTitle = `[${timeStr}] ${ev.title}`;
-
         return {
           id: ev.id,
-          title: displayTitle,
-          start: startDate,
-          end: new Date(startDate.getTime() + 60 * 60 * 1000),
-          desc: ev.description,
-          allDay: !ev.event_time
+          title: ev.title,
+          start: startStr,
+          allDay: !ev.event_time,
+          extendedProps: {
+            description: ev.description,
+            time: ev.event_time ? ev.event_time.slice(0, 5) : 'Cả ngày'
+          }
         };
       });
       
@@ -69,7 +60,7 @@ export default function CalendarPage() {
     const { error } = await supabase.from('events').insert([{
       title: newTitle,
       description: '',
-      event_date: formatDateForDB(selectedDate),
+      event_date: selectedDate,
       event_time: newTime || null
     }]);
 
@@ -80,75 +71,48 @@ export default function CalendarPage() {
     }
   };
 
-  const deleteEvent = async (event) => {
-    if (!window.confirm(`Xóa sự kiện "${event.title}"?`)) return;
-    await supabase.from('events').delete().eq('id', event.id);
-    fetchEvents();
-  };
-
-  const handleSelectSlot = ({ start }) => {
-    setSelectedDate(start);
+  const handleDateClick = (arg) => {
+    setSelectedDate(arg.dateStr);
     document.getElementById('form-section').scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSelectEvent = (event) => {
-    if (window.confirm(`Bạn có muốn xóa sự kiện: "${event.title}"?`)) {
-      deleteEvent(event);
+  const handleEventClick = (info) => {
+    if (window.confirm(`Bạn có chắc muốn xóa sự kiện: "${info.event.title}"?`)) {
+      supabase.from('events').delete().eq('id', info.event.id).then(() => fetchEvents());
     }
   };
 
-  // === LOGIC TÔ MÀU NGÀY ===
-  const dayPropGetter = (date) => {
-    const today = moment().startOf('day');
-    const cellDate = moment(date).startOf('day');
-    
-    const dateStr = formatDateForDB(date);
-    const hasEvent = events.some(e => moment(e.start).format('YYYY-MM-DD') === dateStr);
-
-    let className = '';
-
-    if (cellDate.isSame(today)) {
-      className = 'day-today'; // Màu đỏ (Hôm nay)
-    } else if (cellDate.isBefore(today)) {
-      className = 'day-past';  // Màu xanh (Đã qua)
-    } else {
-      className = 'day-future'; // Màu vàng (Chưa tới)
-    }
-
-    if (hasEvent) {
-      className += ' has-event'; // Thêm class nếu có sự kiện để làm đậm viền
-    }
-
-    return { className };
-  };
-
+  // CSS Tùy chỉnh FullCalendar
   const customStyles = `
-    .rbc-calendar { font-family: inherit !important; min-height: 700px; }
-    .rbc-header { padding: 12px 0 !important; font-weight: bold; color: #b8860b; background: #fef3c7; border-bottom: 2px solid #e5e7eb !important; text-transform: uppercase; font-size: 0.9rem; }
+    .fc { font-family: inherit !important; }
+    .fc-toolbar-title { font-size: 1.5rem !important; color: #333; font-weight: bold; }
+    .fc-button-primary { background-color: #fff !important; color: #333 !important; border-color: #ddd !important; }
+    .fc-button-primary:hover { background-color: #f3f4f6 !important; }
+    .fc-button-active { background-color: #fef3c7 !important; color: #b8860b !important; border-color: #fcd34d !important; }
     
-    /* Style cho các sự kiện */
-    .rbc-event { background-color: #b8860b !important; border-radius: 6px !important; padding: 2px 6px !important; font-size: 0.8rem !important; border: none !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    .rbc-event-content { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fc-col-header-cell { background-color: #fef3c7; padding: 10px 0 !important; }
+    .fc-col-header-cell-cushion { color: #b8860b !important; font-weight: bold; text-transform: uppercase; font-size: 0.85rem; }
+
+    .fc-daygrid-day-number { font-weight: bold; color: #333; padding: 4px 8px !important; }
     
-    /* Màu nền các ô ngày */
-    .day-today { background-color: #fee2e2 !important; } /* Đỏ nhạt cho hôm nay */
-    .day-today .rbc-date-cell { color: #dc2626 !important; font-weight: bold; font-size: 1.1rem; }
+    /* Ngày đã qua: Xanh lá nhạt */
+    .fc-day-past { background-color: #f0fdf4 !important; }
     
-    .day-past { background-color: #ecfdf5 !important; } /* Xanh lá nhạt cho ngày đã qua */
-    .day-past .rbc-date-cell { color: #059669 !important; opacity: 0.7; }
+    /* Ngày hôm nay: Đỏ nhạt */
+    .fc-day-today { background-color: #fef2f2 !important; }
+    .fc-day-today .fc-daygrid-day-number { color: #dc2626 !important; font-size: 1.1rem; background: #fee2e2; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; margin: 4px; }
     
-    .day-future { background-color: #fffbeb !important; } /* Vàng nhạt cho ngày chưa tới */
-    .day-future .rbc-date-cell { color: #b45309 !important; }
+    /* Ngày sắp tới: Vàng nhạt (mặc định) */
+    .fc-day-future { background-color: #fffbeb !important; }
+
+    /* Style cho Sự kiện */
+    .fc-event { border: none !important; border-radius: 4px !important; padding: 2px 4px !important; cursor: pointer; }
+    .fc-event-main { color: #fff !important; font-weight: 500; font-size: 0.85rem; display: flex; gap: 4px; }
     
-    /* Highlight ngày có sự kiện (thêm viền hoặc chấm) */
-    .has-event { border: 2px solid #b8860b !important; }
-    
-    /* Các style khác */
-    .rbc-today { background-color: transparent !important; } /* Ghi đè style mặc định của thư viện */
-    .rbc-off-range-bg { background-color: #f9fafb !important; }
-    .rbc-btn-group button { color: #333 !important; border: 1px solid #ddd !important; border-radius: 6px !important; margin: 0 2px; padding: 6px 12px; background: #fff; font-weight: 500; transition: all 0.2s; }
-    .rbc-btn-group button:hover { background: #f3f4f6 !important; }
-    .rbc-toolbar-label { font-size: 1.4rem !important; font-weight: bold; color: #333; }
+    /* Làm đậm ngày có sự kiện (viền) */
+    .has-event { box-shadow: inset 0 0 0 2px #b8860b; }
+
+    .fc-daygrid-day.fc-day-future.has-event .fc-daygrid-day-frame { border: 2px solid #b8860b; border-radius: 8px; }
   `;
 
   return (
@@ -157,8 +121,9 @@ export default function CalendarPage() {
       
       <h1 style={{ fontSize: '2rem', marginBottom: '2rem', color: '#333' }}>Lịch & Sự kiện</h1>
 
+      {/* FORM THÊM SỰ KIỆN */}
       <div id="form-section" style={{ background: '#fff', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', marginBottom: '2rem' }}>
-        <h3 style={{ marginBottom: '1rem', color: '#555' }}>➕ Thêm sự kiện cho ngày: <span style={{ color: '#b8860b' }}>{selectedDate.toLocaleDateString('vi-VN')}</span></h3>
+        <h3 style={{ marginBottom: '1rem', color: '#555' }}>➕ Thêm sự kiện cho ngày: <span style={{ color: '#b8860b' }}>{new Date(selectedDate).toLocaleDateString('vi-VN')}</span></h3>
         <form onSubmit={handleAddEvent} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           <input 
             type="text" 
@@ -178,39 +143,66 @@ export default function CalendarPage() {
             + Thêm sự kiện
           </button>
         </form>
-        
-        {/* Chú thích màu */}
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', fontSize: '0.85rem' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><span style={{width:'12px', height:'12px', background:'#fee2e2', display:'inline-block', border:'1px solid #fca5a5'}}></span> Hôm nay</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><span style={{width:'12px', height:'12px', background:'#ecfdf5', display:'inline-block', border:'1px solid #6ee7b7'}}></span> Đã qua</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><span style={{width:'12px', height:'12px', background:'#fffbeb', display:'inline-block', border:'1px solid #fcd34d'}}></span> Sắp tới</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><span style={{width:'12px', height:'12px', background:'#fff', display:'inline-block', border:'2px solid #b8860b'}}></span> Có sự kiện</span>
-        </div>
+        <p style={{ fontSize: '0.85rem', color: '#888', marginTop: '0.8rem', fontStyle: 'italic' }}>
+          * Mẹo: Bạn có thể click trực tiếp vào ô ngày trên lịch để chọn ngày. Click vào sự kiện để xóa.
+        </p>
       </div>
 
+      {/* LỊCH FULLCALENDAR */}
       <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}>Đang tải lịch...</div>
         ) : (
-          <Calendar
-            localizer={localizer}
+          <FullCalendar
+            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+            initialView="dayGridMonth"
             events={events}
-            startAccessor="start"
-            endAccessor="end"
-            style={{ height: '750px' }}
-            selectable
-            onSelectSlot={handleSelectSlot}
-            onSelectEvent={handleSelectEvent}
-            dayPropGetter={dayPropGetter}
-            messages={{
-              next: "Sau", previous: "Trước", today: "Hôm nay",
-              month: "Tháng", week: "Tuần", day: "Ngày", agenda: "Danh sách"
+            locale="vi" // FullCalendar hỗ trợ sẵn tiếng Việt
+            headerToolbar={{
+              left: 'prev,next today',
+              center: 'title',
+              right: 'dayGridMonth,timeGridWeek,timeGridDay'
             }}
-            views={['month', 'week', 'day', 'agenda']}
+            buttonText={{
+              today: 'Hôm nay',
+              month: 'Tháng',
+              week: 'Tuần',
+              day: 'Ngày'
+            }}
+            dateClick={handleDateClick}
+            eventClick={handleEventClick}
+            eventContent={(eventInfo) => {
+              // Render nội dung sự kiện với Giờ và Tên
+              const time = eventInfo.event.extendedProps.time;
+              const title = eventInfo.event.title;
+              const isAllDay = eventInfo.event.allDay;
+
+              return (
+                <div style={{ display: 'flex', gap: '4px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', width: '100%' }}>
+                  {!isAllDay && <span style={{ fontWeight: 'bold' }}>{time}</span>}
+                  <span>{title}</span>
+                </div>
+              );
+            }}
+            dayCellClassNames={(arg) => {
+              const classes = [];
+              const todayStr = new Date().toISOString().split('T')[0];
+              const cellDateStr = arg.date.toISOString().split('T')[0];
+              
+              // Tự động thêm class 'has-event' nếu ngày đó có sự kiện
+              if (events.some(e => e.start.startsWith(cellDateStr))) {
+                classes.push('has-event');
+              }
+              
+              return classes;
+            }}
+            // Chỉnh màu sắc event mặc định thành màu vàng đồng
+            eventBackgroundColor="#b8860b"
+            eventBorderColor="#9a6f09"
+            eventTextColor="#ffffff"
           />
         )}
       </div>
-
     </div>
   );
 }

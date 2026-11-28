@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 export default function Login({ onLogin }) {
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('') // Đổi từ email sang username
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -10,13 +10,14 @@ export default function Login({ onLogin }) {
   const handleSubmit = (e) => {
     e.preventDefault()
     
-    // TẠM THỜI: Giả lập tài khoản
-    if (email === 'admin@erwin.com' && password === '123456') {
-      const userData = { email: email, name: 'Erwin Dinh' }
-      onLogin(userData) // Gọi hàm từ App.jsx
-      navigate('/')     // Chuyển về trang chủ
+    // Kiểm tra tài khoản mới
+    if (username === 'erwinhehe' && password === 'thuan02012004') {
+      const userData = { email: username, name: 'Erwin Dinh' }
+      onLogin(userData)
+      navigate('/')
     } else {
-      setError('Sai email hoặc mật khẩu! (Thử: admin@erwin.com / 123456)')
+      // Không ghi gợi ý tài khoản ra nữa
+      setError('Tên đăng nhập hoặc mật khẩu không chính xác!')
     }
   }
 
@@ -29,13 +30,13 @@ export default function Login({ onLogin }) {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.3rem' }}>Email</label>
+            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.3rem' }}>Tên đăng nhập</label>
             <input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text" // Đổi thành text để nhập username thay vì email
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               style={{ width: '100%', padding: '0.6rem', border: '1px solid #ccc', borderRadius: '6px' }}
-              placeholder="admin@erwin.com"
+              placeholder="Nhập tên đăng nhập..."
               required
             />
           </div>
@@ -46,7 +47,7 @@ export default function Login({ onLogin }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               style={{ width: '100%', padding: '0.6rem', border: '1px solid #ccc', borderRadius: '6px' }}
-              placeholder="••••••"
+              placeholder="Nhập mật khẩu..."
               required
             />
           </div>

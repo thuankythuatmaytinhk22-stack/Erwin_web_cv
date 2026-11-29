@@ -1,6 +1,5 @@
 // api/chat.js
 export default async function handler(req, res) {
-  // Cấu hình CORS để frontend gọi được
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -12,7 +11,7 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(500).json({ error: 'Chưa cấu hình GEMINI_API_KEY' });
 
   try {
-    // Gọi API Gemini (Model 1.5 Flash rất nhanh và miễn phí)
+    // ĐÃ SỬA: Dùng model gemini-2.5-flash (ổn định) hoặc gemini-4-hydrogen
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
@@ -25,10 +24,19 @@ export default async function handler(req, res) {
     );
 
     const data = await response.json();
+    
+    // In log để debug nếu vẫn lỗi
+    console.log('Gemini API Response:', JSON.stringify(data, null, 2));
+
+    if (data.error) {
+      return res.status(500).json({ error: data.error.message });
+    }
+
     const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Không có phản hồi.';
     
     return res.status(200).json({ text: aiText });
   } catch (error) {
+    console.error('Fetch Error:', error.message);
     return res.status(500).json({ error: error.message });
   }
 }

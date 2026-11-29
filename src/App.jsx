@@ -4,13 +4,13 @@ import AOS from 'aos'
 
 import Header from './components/Header'
 import Home from './pages/Home'
-import Placeholder from './pages/Placeholder'
 import Login from './pages/Login'
 import SchematicPage from './pages/SchematicPage'
 import LayoutPage from './pages/LayoutPage'
 import NotePage from './pages/NotePage'
 import CalendarPage from './pages/CalendarPage'
-import ProjectsPage from './pages/ProjectsPage' // Import trang Dự án mới
+import ProjectsPage from './pages/ProjectsPage'
+import ChatWidget from './components/ChatWidget' // Import AI Chatbot
 
 // Component bảo vệ Route: Nếu chưa đăng nhập thì đá về /login
 function ProtectedRoute({ user, children }) {
@@ -59,8 +59,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
 
-        {/* Các trang BẢO MẬT (Phải đăng nhập mới vào được) */}
-        
+        {/* Các trang BẢO MẬT */}
         <Route 
           path="/schematic" 
           element={
@@ -97,7 +96,6 @@ export default function App() {
           } 
         />
 
-        {/* Route Projects đã được thêm mới */}
         <Route 
           path="/projects" 
           element={
@@ -110,6 +108,9 @@ export default function App() {
         {/* Chuyển hướng các route không hợp lệ về trang chủ */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      {/* AI Chatbot hiển thị ở mọi trang */}
+      <ChatWidget />
     </>
   )
 }

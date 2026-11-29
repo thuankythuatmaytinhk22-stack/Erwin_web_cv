@@ -3,7 +3,9 @@ import { MessageCircle, Send, X } from 'lucide-react';
 
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([{ role: 'bot', text: 'Xin chào! Mình là AI của Erwin. Bạn cần hỏi gì không?' }]);
+  const [messages, setMessages] = useState([
+    { role: 'bot', text: 'Xin chào! Mình là trợ lý AI của Erwin. Bạn cần hỏi gì không?' }
+  ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -16,11 +18,18 @@ export default function ChatWidget() {
     setInput('');
     setLoading(true);
 
+    // KIỂM TRA TRẠNG THÁI ĐĂNG NHẬP
+    const savedUser = localStorage.getItem('user');
+    const isOwner = !!savedUser; // true nếu đã đăng nhập
+
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg })
+        body: JSON.stringify({ 
+          message: userMsg,
+          isOwner: isOwner // Gửi trạng thái lên API
+        })
       });
       const data = await res.json();
       
@@ -36,6 +45,7 @@ export default function ChatWidget() {
     <div style={{ position: 'fixed', bottom: '20px', right: '20px', zIndex: 1000, fontFamily: 'sans-serif' }}>
       {isOpen && (
         <div style={{ width: '350px', height: '500px', background: '#fff', borderRadius: '12px', boxShadow: '0 5px 25px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', overflow: 'hidden', marginBottom: '10px' }}>
+          
           {/* Header */}
           <div style={{ background: '#b8860b', color: '#fff', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontWeight: 'bold' }}>AI Trợ lý</span>
@@ -45,7 +55,7 @@ export default function ChatWidget() {
           {/* Messages */}
           <div style={{ flex: 1, padding: '16px', overflowY: 'auto', background: '#f9f9f9', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {messages.map((msg, i) => (
-              <div key={i} style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', background: msg.role === 'user' ? '#b8860b' : '#fff', color: msg.role === 'user' ? '#fff' : '#333', padding: '8px 12px', borderRadius: '12px', maxWidth: '80%', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+              <div key={i} style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', background: msg.role === 'user' ? '#b8860b' : '#fff', color: msg.role === 'user' ? '#fff' : '#333', padding: '8px 12px', borderRadius: '12px', maxWidth: '80%', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', fontSize: '0.95rem', lineHeight: '1.4' }}>
                 {msg.text}
               </div>
             ))}

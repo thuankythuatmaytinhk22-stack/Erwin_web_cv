@@ -14,8 +14,13 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Chưa cấu hình GEMINI_API_KEY' });
   }
 
+  // Lấy ngày giờ hiện tại của Server (Vercel) theo múi giờ Việt Nam
+  const today = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const currentTime = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
   // 1. PROMPT CƠ BẢN (Dành cho khách vãng lai)
   let systemPrompt = `Bạn là trợ lý AI cá nhân của Erwin Dinh. 
+  - Hôm nay là: ${today}, bây giờ là ${currentTime}.
   - Erwin Dinh là chủ nhân của trang web này. Anh ấy là một sinh viên năm 5 ngành Kỹ thuật Máy tính tại trường Đại học Bách Khoa - Đại học Đà Nẵng.
   - Anh ấy đang làm việc với vị trí Thực tập sinh Thiết kế IC Analog tại Mixel.
   - Anh ấy có niềm đam mê mãnh liệt với thiết kế mạch bán dẫn tương tự (analog semiconductor circuit design) và có kinh nghiệm thực hành với Cadence Virtuoso và Pyxis.
@@ -30,9 +35,8 @@ export default async function handler(req, res) {
         process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
       );
 
-      // Lấy dữ liệu dự án
+      // Lấy dữ liệu dự án và task
       const { data: projects } = await supabase.from('projects').select('title, description, status').limit(5);
-      // Lấy dữ liệu công việc đang làm
       const { data: tasks } = await supabase.from('knowledge_tasks').select('title, status, due_date').neq('status', 'done').limit(5);
 
       let dataContext = '';
@@ -45,10 +49,11 @@ export default async function handler(req, res) {
 
       // Cập nhật prompt cho chủ sở hữu
       systemPrompt = `Bạn là trợ lý AI đắc lực của Erwin Dinh (chủ nhân web). Bạn đang nói chuyện với chính Erwin Dinh.
-      Hãy trả lời các câu hỏi của Erwin một cách chi tiết, thân mật (xưng "mình", gọi "cậu" hoặc "bạn").
-      Dưới đây là dữ liệu thực tế từ cơ sở dữ liệu của Erwin:
+      - Hôm nay là: ${today}, bây giờ là ${currentTime}.
+      - Hãy trả lời các câu hỏi của Erwin một cách chi tiết, thân mật (xưng "mình", gọi "cậu" hoặc "bạn").
+      - Dưới đây là dữ liệu thực tế từ cơ sở dữ liệu của Erwin:
       ${dataContext}
-      Nếu Erwin hỏi về dự án hoặc công việc, hãy dựa vào dữ liệu trên để trả lời.`;
+      - Nếu Erwin hỏi về dự án hoặc công việc, hãy dựa vào dữ liệu trên để trả lời.`;
 
     } catch (err) {
       console.error('Lỗi truy vấn Supabase:', err.message);
